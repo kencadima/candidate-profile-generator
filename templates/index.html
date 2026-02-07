@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Email Lookup - Candidate Profile Generator</title>
+    <style>
+        /* Windows 98 Reset & Base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "MS Sans Serif", "Segoe UI", Tahoma, Arial, sans-serif;
+            font-size: 12px;
+            background-color: #008080;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Window Container */
+        .window {
+            background-color: #c0c0c0;
+            border: 2px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            box-shadow: 2px 2px 0 #000000;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        /* Title Bar */
+        .title-bar {
+            background: linear-gradient(90deg, #000080, #1084d0);
+            color: white;
+            font-weight: bold;
+            padding: 4px 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+
+        .title-bar-text {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .title-bar-text::before {
+            content: "📧";
+            font-size: 14px;
+        }
+
+        .title-bar-controls {
+            display: flex;
+            gap: 2px;
+        }
+
+        .title-bar-controls button {
+            width: 18px;
+            height: 16px;
+            font-size: 10px;
+            font-weight: bold;
+            background-color: #c0c0c0;
+            border: 2px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .title-bar-controls button:active {
+            border-color: #808080 #ffffff #ffffff #808080;
+        }
+
+        /* Window Body */
+        .window-body {
+            padding: 16px;
+        }
+
+        /* Form Group */
+        .field-row {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: bold;
+        }
+
+        /* Input Field - Windows 98 Sunken Style */
+        input[type="text"] {
+            width: 100%;
+            padding: 6px 8px;
+            font-family: inherit;
+            font-size: 12px;
+            border: 2px solid;
+            border-color: #808080 #ffffff #ffffff #808080;
+            background-color: #ffffff;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            outline: 1px dotted #000000;
+            outline-offset: -4px;
+        }
+
+        /* Button - Windows 98 Raised Style */
+        .btn {
+            padding: 6px 20px;
+            font-family: inherit;
+            font-size: 12px;
+            background-color: #c0c0c0;
+            border: 2px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            cursor: pointer;
+            min-width: 80px;
+        }
+
+        .btn:hover {
+            background-color: #d4d4d4;
+        }
+
+        .btn:active, .btn.loading {
+            border-color: #808080 #ffffff #ffffff #808080;
+        }
+
+        .btn:focus {
+            outline: 1px dotted #000000;
+            outline-offset: -4px;
+        }
+
+        .btn:disabled {
+            color: #808080;
+            cursor: wait;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 16px;
+        }
+
+        /* Results Panel - Sunken */
+        .results-panel {
+            margin-top: 16px;
+            padding: 12px;
+            background-color: #ffffff;
+            border: 2px solid;
+            border-color: #808080 #ffffff #ffffff #808080;
+            min-height: 100px;
+            display: none;
+        }
+
+        .results-panel.visible {
+            display: block;
+        }
+
+        .results-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #808080;
+        }
+
+        .result-item {
+            padding: 4px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .result-item::before {
+            content: "📨";
+        }
+
+        .email-link {
+            color: #0000ff;
+            text-decoration: underline;
+            cursor: pointer;
+            word-break: break-all;
+        }
+
+        .email-link:hover {
+            color: #ff0000;
+        }
+
+        .copy-btn {
+            padding: 2px 8px;
+            font-size: 10px;
+            min-width: auto;
+        }
+
+        /* Status Messages */
+        .status {
+            padding: 8px;
+            margin-top: 12px;
+            display: none;
+        }
+
+        .status.visible {
+            display: block;
+        }
+
+        .status.error {
+            background-color: #ffffff;
+            border: 2px solid;
+            border-color: #808080 #ffffff #ffffff #808080;
+            color: #ff0000;
+        }
+
+        .status.info {
+            background-color: #ffffff;
+            border: 2px solid;
+            border-color: #808080 #ffffff #ffffff #808080;
+            color: #808080;
+        }
+
+        .status.loading {
+            background-color: #ffffcc;
+            border: 2px solid;
+            border-color: #808080 #ffffff #ffffff #808080;
+        }
+
+        /* Divider */
+        .divider {
+            height: 2px;
+            background: linear-gradient(to right, #808080, #ffffff);
+            margin: 12px 0;
+        }
+
+        /* Help Text */
+        .help-text {
+            color: #808080;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        /* Username Display */
+        .username-display {
+            font-weight: bold;
+            color: #000080;
+        }
+    </style>
+</head>
+<body>
+    <div class="window">
+        <div class="title-bar">
+            <span class="title-bar-text">GitHub Email Lookup</span>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize">_</button>
+                <button aria-label="Maximize">□</button>
+                <button aria-label="Close">×</button>
+            </div>
+        </div>
+        <div class="window-body">
+            <form id="lookup-form">
+                <div class="field-row">
+                    <label for="github-input">GitHub Username or Profile URL:</label>
+                    <input
+                        type="text"
+                        id="github-input"
+                        name="input"
+                        placeholder="e.g. torvalds or https://github.com/torvalds"
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                    <p class="help-text">Enter a username or paste a full GitHub profile URL</p>
+                </div>
+                <div class="button-row">
+                    <button type="submit" class="btn" id="lookup-btn">Lookup Email</button>
+                    <button type="button" class="btn" id="clear-btn">Clear</button>
+                </div>
+            </form>
+
+            <div class="status" id="status"></div>
+
+            <div class="results-panel" id="results">
+                <div class="results-title">📋 Results for <span class="username-display" id="result-username"></span></div>
+                <div id="email-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('lookup-form');
+        const input = document.getElementById('github-input');
+        const lookupBtn = document.getElementById('lookup-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const status = document.getElementById('status');
+        const results = document.getElementById('results');
+        const resultUsername = document.getElementById('result-username');
+        const emailList = document.getElementById('email-list');
+
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = 'status visible ' + type;
+        }
+
+        function hideStatus() {
+            status.className = 'status';
+        }
+
+        function showResults(username, emails) {
+            resultUsername.textContent = username;
+            emailList.innerHTML = '';
+
+            if (emails.length === 0) {
+                emailList.innerHTML = '<p class="result-item" style="color: #808080;">No public email found</p>';
+            } else {
+                emails.forEach(email => {
+                    const item = document.createElement('div');
+                    item.className = 'result-item';
+                    item.innerHTML = `
+                        <a href="mailto:${email}" class="email-link">${email}</a>
+                        <button class="btn copy-btn" onclick="copyEmail('${email}')">Copy</button>
+                    `;
+                    emailList.appendChild(item);
+                });
+            }
+
+            results.className = 'results-panel visible';
+        }
+
+        function hideResults() {
+            results.className = 'results-panel';
+        }
+
+        function copyEmail(email) {
+            navigator.clipboard.writeText(email).then(() => {
+                showStatus('Email copied to clipboard!', 'info');
+                setTimeout(hideStatus, 2000);
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const userInput = input.value.trim();
+            if (!userInput) {
+                showStatus('Please enter a GitHub username or URL.', 'error');
+                return;
+            }
+
+            hideResults();
+            showStatus('Searching GitHub...', 'loading');
+            lookupBtn.disabled = true;
+            lookupBtn.classList.add('loading');
+
+            try {
+                const response = await fetch('/lookup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ input: userInput })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    showStatus(data.error || 'An error occurred.', 'error');
+                    return;
+                }
+
+                hideStatus();
+
+                if (data.message) {
+                    showStatus(data.message, 'info');
+                }
+
+                showResults(data.username, data.emails || []);
+
+            } catch (err) {
+                showStatus('Could not connect to server. Is it running?', 'error');
+            } finally {
+                lookupBtn.disabled = false;
+                lookupBtn.classList.remove('loading');
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            input.value = '';
+            hideStatus();
+            hideResults();
+            input.focus();
+        });
+
+        // Focus input on load
+        input.focus();
+    </script>
+</body>
+</html>
